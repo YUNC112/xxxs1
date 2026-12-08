@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta
+    name="description"
+    content="古籍修复数字叙事：从残损到重生，记录传统纸本文献的保护过程。"
+  >
+  <title>古籍修复｜从残损到重生</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" as="image" href="assets/site/cover.webp">
+  <link rel="preload" as="image" href="assets/site/card-01.webp">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f8f6;
+      --paper-deep: #ececea;
+      --ink: #111216;
+      --muted: #5d5e5f;
+      --cyan: #69c0e7;
+      --indigo: #272a86;
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+      --ease-drop: cubic-bezier(.2, .82, .24, 1);
+      --font-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC",
+        "Source Han Sans SC", sans-serif;
+      --font-latin: "Arial Narrow", "Helvetica Neue Condensed", "Arial", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: var(--paper);
+    }
+
+    html {
+      overflow: hidden;
+    }
+
+    body {
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    button,
+    a {
+      color: inherit;
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    img {
+      display: block;
+    }
+
+    ::selection {
+      color: #fff;
+      background: var(--indigo);
+    }
+
+    .site {
+      position: relative;
+      width: 100vw;
+      height: 100svh;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      visibility: hidden;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 1.5%, 0) scale(.992);
+      transition:
+        opacity .72s ease,
+        transform .9s var(--ease-out),
+        visibility 0s linear .9s;
+    }
+
+    .scene.is-active {
+      z-index: 2;
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      transition:
+        opacity .72s ease,
+        transform .9s var(--ease-out),
+        visibility 0s;
+    }
+
+    .scene.is-leaving {
+      z-index: 1;
+      visibility: visible;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, -4%, 0) scale(.984);
+    }
+
+    .cover {
+      background: #fff;
+    }
+
+    .cover__canvas {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+    }
+
+    .cover__art,
+    .cover__linework {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .cover__art {
+      filter: contrast(1.01) saturate(.98);
+    }
+
+    .cover__linework {
+      z-index: 2;
+      transform-origin: 50% 48%;
+      will-change: transform;
+      animation: line-vibrate 2.8s 320ms infinite steps(2, end);
+    }
+
+    .cover::after {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, .14), transparent 22%, transparent 78%, rgba(255, 255, 255, .16)),
+        radial-gradient(ellipse at center, transparent 48%, rgba(255, 255, 255, .16) 100%);
+      content: "";
+      pointer-events: none;
+      mix-blend-mode: soft-light;
+    }
+
+    .cover__mobile-mark {
+      display: none;
+    }
+
+    @keyframes line-vibrate {
+      0%,
+      100% {
+        transform: translate3d(0, 0, 0) rotate(0);
+      }
+      25% {
+        transform: translate3d(.55px, -.45px, 0) rotate(.018deg);
+      }
+      50% {
+        transform: translate3d(-.25px, .35px, 0) rotate(-.012deg);
+      }
+      75% {
+        transform: translate3d(.3px, .3px, 0) rotate(.009deg);
+      }
+    }
+
+    .scroll-cue {
+      position: absolute;
+      right: clamp(20px, 3.4vw, 58px);
+      bottom: clamp(18px, 3.2vh, 34px);
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      opacity: .72;
+      transition: opacity .3s ease;
+    }
+
+    .scroll-cue:hover {
+      opacity: 1;
+    }
+
+    .scroll-cue:focus-visible,
+    .detail-back:focus-visible,
+    .chapter-nav button:focus-visible,
+    .process-card:focus-visible {
+      outline: 2px solid var(--indigo);
+      outline-offset: 5px;
+    }
+
+    .scroll-cue__label {
+      font: 500 clamp(10px, .66vw, 13px)/1.35 var(--font-latin);
+      letter-spacing: .11em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .scroll-cue__label span {
+      display: block;
+      font-family: var(--font-sans);
+      letter-spacing: .16em;
+    }
+
+    .scroll-cue__ring {
+      position: relative;
+      width: clamp(36px, 3vw, 52px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(17, 18, 22, .34);
+      border-radius: 50%;
+    }
+
+    .scroll-cue__ring::before {
+      position: absolute;
+      top: 29%;
+      left: 50%;
+      width: 1px;
+      height: 30%;
+      background: var(--ink);
+      content: "";
+      transform: translateX(-50%);
+      animation: cue-line 1.8s ease-in-out infinite;
+    }
+
+    .scroll-cue__ring::after {
+      position: absolute;
+      bottom: 25%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      border-right: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      content: "";
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    @keyframes cue-line {
+      0%,
+      100% {
+        opacity: .15;
+        transform: translate(-50%, -4px);
+      }
+      50% {
+        opacity: .8;
+        transform: translate(-50%, 5px);
+      }
+    }
+
+    .process {
+      background: var(--paper);
+    }
+
+    .process__inner {
+      display: grid;
+      grid-template-rows: clamp(64px, 10.5vh, 112px) minmax(0, 1fr) clamp(88px, 16.5vh, 178px) clamp(24px, 4vh, 44px);
+      gap: clamp(8px, 1.4vh, 16px);
+      width: 100%;
+      height: 100%;
+      padding: clamp(16px, 3.8vh, 42px) clamp(20px, 5vw, 88px) clamp(12px, 1.6vh, 18px);
+    }
+
+    .process__header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      opacity: 1;
+    }
+
+    .scene--process.is-entering .process__header {
+      animation: header-in .75s .42s var(--ease-out) both;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 0;
+      font-style: normal;
+    }
+
+    .brand__cn {
+      font-size: clamp(18px, 1.45vw, 28px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: .02em;
+    }
+
+    .brand__sub {
+      font-size: clamp(10px, .7vw, 13px);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: .07em;
+    }
+
+    .brand__sub i {
+      margin: 0 .32em;
+      font-style: normal;
+      opacity: .5;
+    }
+
+    .latin-mark {
+      padding-top: 2px;
+      font: 500 clamp(10px, .74vw, 14px)/1.25 var(--font-latin);
+      letter-spacing: .115em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      gap: clamp(14px, 4.15vw, 86px);
+      min-height: 0;
+    }
+
+    .process-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc((100svh - 300px) * .49);
+      aspect-ratio: 1256 / 2560;
+      justify-self: center;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      background: var(--paper-deep);
+      cursor: pointer;
+      will-change: transform;
+      transition:
+        transform .48s var(--ease-out),
+        box-shadow .48s ease;
+    }
+
+    .process-card:hover {
+      z-index: 3;
+      box-shadow: 0 20px 45px rgba(25, 31, 62, .13);
+      transform: translateY(-.7%) scale(1.027);
+    }
+
+    .process-card.is-selected {
+      z-index: 4;
+      transform: translateY(-1.8%) scale(1.038);
+    }
+
+    .process-card__art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .process-card__fragment {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 44%;
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    .process-card__fragment img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+    }
+
+    .process-card__edge {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(39, 42, 134, 0);
+      pointer-events: none;
+      transition: border-color .35s ease;
+    }
+
+    .process-card:hover .process-card__edge {
+      border-color: rgba(39, 42, 134, .15);
+    }
+
+    .process-card__open {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      display: grid;
+      width: clamp(24px, 1.9vw, 34px);
+      aspect-ratio: 1;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .91);
+      font: 400 clamp(15px, 1.15vw, 20px)/1 var(--font-latin);
+      opacity: 0;
+      transform: translateX(-5px);
+      transition:
+        opacity .3s ease,
+        transform .35s var(--ease-out);
+    }
+
+    .process-card:hover .process-card__open,
+    .process-card:focus-visible .process-card__open {
+      opacity: 1;
+      transform: none;
+    }
+
+    .process-card__hint {
+      position: absolute;
+      right: 10px;
+      bottom: 11px;
+      left: 10px;
+      padding: 8px 9px;
+      background: rgba(255, 255, 255, .88);
+      font-size: clamp(9px, .64vw, 12px);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: .04em;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(5px);
+      transition:
+        opacity .32s ease,
+        transform .32s var(--ease-out);
+      backdrop-filter: blur(6px);
+    }
+
+    .process-card:hover .process-card__hint,
+    .process-card:focus-visible .process-card__hint {
+      opacity: 1;
+      transform: none;
+    }
+
+    .scene--process.is-entering .process-card {
+      animation: card-rise 1.05s var(--ease-drop) both;
+      animation-delay: calc(var(--delay) * 1ms + 140ms);
+    }
+
+    @keyframes card-rise {
+      from {
+        opacity: .2;
+        transform: translate3d(0, 110vh, 0) rotate(.1deg);
+      }
+      74% {
+        opacity: 1;
+        transform: translate3d(0, -6px, 0) rotate(0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .marquee {
+      position: relative;
+      overflow: hidden;
+      background: #f8f8f6;
+      opacity: 1;
+      mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    }
+
+    .marquee__track {
+      display: flex;
+      width: max-content;
+      height: 100%;
+      will-change: transform;
+      animation: objects-scroll 34s linear infinite paused;
+    }
+
+    .scene--process.is-active .marquee__track {
+      animation-play-state: running;
+    }
+
+    .marquee__track img {
+      flex: none;
+      width: auto;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .marquee:hover .marquee__track {
+      animation-play-state: paused;
+    }
+
+    @keyframes objects-scroll {
+      to {
+        transform: translate3d(-25%, 0, 0);
+      }
+    }
+
+    .process__footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      border-top: 1px solid rgba(17, 18, 22, .13);
+      padding-top: 9px;
+      color: #343536;
+      opacity: 1;
+    }
+
+    .scene--process.is-entering .process__footer {
+      animation: footer-in .6s 1.22s ease both;
+    }
+
+    .process__footer-cn {
+      font-size: clamp(10px, .7vw, 13px);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: .05em;
+    }
+
+    .process__footer-en {
+      font: 400 clamp(8px, .62vw, 11px)/1.35 var(--font-latin);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .process__instruction {
+      color: var(--muted);
+      font-size: clamp(9px, .68vw, 12px);
+      letter-spacing: .06em;
+      text-align: right;
+    }
+
+    .process__instruction b {
+      color: var(--indigo);
+      font-weight: 700;
+    }
+
+    .chapter-nav {
+      position: fixed;
+      top: 50%;
+      left: clamp(9px, 1.35vw, 24px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 8px 6px;
+      border: 1px solid rgba(17, 18, 22, .08);
+      border-radius: 999px;
+      background: rgba(248, 248, 246, .75);
+      list-style: none;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-50%) translateX(-8px);
+      transition:
+        opacity .45s ease,
+        transform .55s var(--ease-out);
+      backdrop-filter: blur(12px);
+    }
+
+    body[data-scene="1"] .chapter-nav,
+    body[data-scene="2"] .chapter-nav {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%);
+    }
+
+    .chapter-nav button {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      font: 500 8px/1 var(--font-latin);
+      opacity: .43;
+      transition:
+        background .25s ease,
+        opacity .25s ease;
+    }
+
+    .chapter-nav button[aria-current="step"] {
+      color: #fff;
+      background: var(--indigo);
+      opacity: 1;
+    }
+
+    .detail {
+      background: #f8f8f6;
+    }
+
+    .detail__inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: clamp(15px, 2.6vh, 29px) clamp(20px, 3.3vw, 56px) clamp(14px, 2.2vh, 24px);
+    }
+
+    .detail__title {
+      position: absolute;
+      top: clamp(16px, 2.9vh, 32px);
+      right: clamp(20px, 3.3vw, 56px);
+      z-index: 3;
+      margin: 0;
+      text-align: right;
+    }
+
+    .detail__title h2 {
+      margin: 0 0 3px;
+      font-size: clamp(15px, 1.18vw, 23px);
+      font-weight: 500;
+      letter-spacing: .06em;
+    }
+
+    .detail__title p {
+      margin: 0;
+      font: 400 clamp(9px, .69vw, 13px)/1.2 var(--font-latin);
+      letter-spacing: .055em;
+    }
+
+    .detail__top {
+      position: absolute;
+      top: clamp(65px, 10.5vh, 115px);
+      left: clamp(20px, 4.2vw, 70px);
+      z-index: 4;
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(18px, 3.3vw, 62px);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .drop-tool {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      justify-items: center;
+      width: clamp(57px, 6.1vw, 112px);
+      height: clamp(72px, 11.5vh, 122px);
+      opacity: 0;
+      transform: translateY(-70vh);
+    }
+
+    .drop-tool img {
+      width: auto;
+      max-width: 78%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .drop-tool figcaption {
+      margin-top: 5px;
+      font-size: clamp(9px, .68vw, 13px);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: .09em;
+    }
+
+    .scene--detail.tools-enter .drop-tool {
+      animation: tool-drop .72s var(--ease-drop) both;
+      animation-delay: calc(var(--delay) * 1ms + 680ms);
+    }
+
+    @keyframes tool-drop {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, -70vh, 0) rotate(-2deg);
+      }
+      72% {
+        opacity: 1;
+        transform: translate3d(0, 5px, 0) rotate(.2deg);
+      }
+      100% {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .survey-figure {
+      position: absolute;
+      bottom: clamp(150px, 19vh, 210px);
+      left: clamp(13px, 2vw, 36px);
+      z-index: 2;
+      width: clamp(235px, 27vw, 510px);
+      height: clamp(250px, 45vh, 505px);
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .survey-figure img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left center;
+    }
+
+    .detail__copy {
+      position: absolute;
+      bottom: clamp(37px, 6.5vh, 74px);
+      left: clamp(25px, 4.2vw, 70px);
+      z-index: 4;
+      width: min(34vw, 610px);
+    }
+
+    .detail__copy h3 {
+      margin: 0 0 4px;
+      color: var(--indigo);
+      font-size: clamp(25px, 2.25vw, 46px);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -.035em;
+    }
+
+    .detail__copy .copy-en {
+      margin: 0 0 12px;
+      font: 500 clamp(17px, 1.55vw, 31px)/1.1 var(--font-latin);
+      letter-spacing: .015em;
+    }
+
+    .detail__copy .copy-body {
+      margin: 0;
+      color: #292a2b;
+      font-size: clamp(10px, .73vw, 14px);
+      font-weight: 500;
+      line-height: 1.7;
+      letter-spacing: .035em;
+    }
+
+    .paper-stack {
+      position: absolute;
+      top: clamp(50px, 6.4vh, 76px);
+      right: clamp(20px, 3.2vw, 58px);
+      z-index: 2;
+      width: min(45vw, 780px);
+      height: calc(100% - clamp(120px, 17vh, 205px));
+      margin: 0;
+    }
+
+    .paper-stack > img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: right top;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .paper-stack__target {
+      position: absolute;
+      top: 9.3%;
+      left: 46%;
+      width: 42%;
+      height: 17%;
+      pointer-events: none;
+    }
+
+    .detail-back {
+      position: absolute;
+      right: clamp(20px, 3.3vw, 56px);
+      bottom: clamp(16px, 2.4vh, 27px);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 0 4px;
+      border: 0;
+      border-bottom: 1px solid rgba(17, 18, 22, .35);
+      background: transparent;
+      cursor: pointer;
+      font-size: clamp(9px, .68vw, 12px);
+      font-weight: 500;
+      letter-spacing: .08em;
+      opacity: .72;
+      transition: opacity .25s ease;
+    }
+
+    .detail-back:hover {
+      opacity: 1;
+    }
+
+    .detail-back span {
+      font: 400 17px/1 var(--font-latin);
+    }
+
+    .flying-fragment {
+      position: fixed;
+      z-index: 100;
+      overflow: visible;
+      pointer-events: none;
+      transform-origin: 50% 50%;
+      will-change: left, top, width, height, transform, opacity;
+      transition:
+        left 1.08s cubic-bezier(.2, .8, .2, 1),
+        top 1.08s cubic-bezier(.2, .8, .2, 1),
+        width 1.08s cubic-bezier(.2, .8, .2, 1),
+        height 1.08s cubic-bezier(.2, .8, .2, 1),
+        transform 1.08s cubic-bezier(.2, .8, .2, 1),
+        opacity .3s .87s ease;
+      filter: drop-shadow(0 16px 24px rgba(39, 42, 134, .08));
+    }
+
+    .flying-fragment img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
+
+    .page-toast {
+      position: fixed;
+      bottom: clamp(24px, 4vh, 42px);
+      left: 50%;
+      z-index: 30;
+      padding: 9px 14px;
+      border: 1px solid rgba(39, 42, 134, .15);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .88);
+      color: var(--indigo);
+      font-size: clamp(10px, .68vw, 12px);
+      font-weight: 600;
+      letter-spacing: .04em;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      transition:
+        opacity .25s ease,
+        transform .35s var(--ease-out);
+      backdrop-filter: blur(10px);
+    }
+
+    .page-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes header-in {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes footer-in {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @keyframes marquee-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .scene--process.is-entering .marquee {
+      animation: marquee-in .7s 1.05s ease both;
+    }
+
+    @media (max-width: 900px) {
+      .process__inner {
+        grid-template-rows: 62px minmax(0, 1fr) 13vh 28px;
+        padding: 16px 22px 10px 30px;
+      }
+
+      .cards {
+        gap: 14px;
+      }
+
+      .process-card__open {
+        display: none;
+      }
+
+      .process-card__hint {
+        display: none;
+      }
+
+      .detail__top {
+        gap: 12px;
+      }
+
+      .drop-tool {
+        width: clamp(45px, 8vw, 68px);
+      }
+
+      .survey-figure {
+        left: 0;
+        width: 32vw;
+      }
+
+      .detail__copy {
+        width: 42vw;
+      }
+
+      .paper-stack {
+        width: 44vw;
+      }
+    }
+
+    @media (max-width: 650px) {
+      .cover__art,
+      .cover__linework {
+        object-fit: cover;
+        object-position: center;
+      }
+
+      .cover__mobile-mark {
+        position: absolute;
+        top: 22px;
+        left: 22px;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 7px 9px;
+        background: rgba(255, 255, 255, .83);
+        backdrop-filter: blur(8px);
+      }
+
+      .cover__mobile-mark strong {
+        font-size: 15px;
+        line-height: 1.1;
+        letter-spacing: .06em;
+      }
+
+      .cover__mobile-mark small {
+        font: 500 7px/1.2 var(--font-latin);
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+
+      .scroll-cue__label {
+        display: none;
+      }
+
+      .process__inner {
+        grid-template-rows: 55px minmax(0, 1fr) 11vh 20px;
+        padding: 12px 14px 8px 24px;
+      }
+
+      .brand__sub {
+        display: none;
+      }
+
+      .latin-mark {
+        max-width: 48vw;
+        font-size: 8px;
+        line-height: 1.15;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 7px 14px;
+      }
+
+      .process-card {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        aspect-ratio: auto;
+      }
+
+      .process__instruction {
+        display: none;
+      }
+
+      .process__footer-en {
+        display: none;
+      }
+
+      .detail__inner {
+        padding: 12px;
+      }
+
+      .detail__title {
+        top: 12px;
+        right: 14px;
+      }
+
+      .detail__title h2 {
+        font-size: 13px;
+      }
+
+      .detail__top {
+        top: 62px;
+        left: 25px;
+        gap: 8px;
+      }
+
+      .drop-tool {
+        width: 15vw;
+        height: 12vh;
+      }
+
+      .drop-tool figcaption {
+        font-size: 8px;
+      }
+
+      .survey-figure {
+        bottom: 27vh;
+        width: 39vw;
+        height: 38vh;
+      }
+
+      .detail__copy {
+        bottom: 48px;
+        left: 26px;
+        width: 48vw;
+      }
+
+      .detail__copy h3 {
+        font-size: clamp(20px, 6vw, 29px);
+      }
+
+      .detail__copy .copy-en {
+        margin-bottom: 5px;
+        font-size: clamp(14px, 4vw, 19px);
+      }
+
+      .detail__copy .copy-body {
+        display: none;
+      }
+
+      .paper-stack {
+        top: 22vh;
+        right: 12px;
+        width: 50vw;
+        height: 64vh;
+      }
+
+      .detail-back {
+        right: 15px;
+        bottom: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+
+      .cover__linework {
+        animation: none;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="assets/site/experience.css">
+</head>
+<body data-scene="0">
+  <main class="site" id="site">
+    <nav class="chapter-nav" aria-label="章节导航">
+      <button type="button" data-go="0" aria-label="回到封面" aria-current="step">01</button>
+      <button type="button" data-go="1" aria-label="前往修复流程">02</button>
+      <button type="button" data-go="2" aria-label="前往状况勘察">03</button>
+    </nav>
+
+    <section class="scene cover is-active" data-scene="0" aria-label="古籍修复封面">
+      <div class="cover__canvas" aria-hidden="true">
+        <img class="cover__art" src="assets/site/cover.webp" alt="">
+        <img class="cover__linework" src="assets/site/cover-linework.png" alt="">
+      </div>
+      <div class="cover__mobile-mark" aria-hidden="true">
+        <strong>古籍修复</strong>
+        <small>Ancient Book Conservation</small>
+      </div>
+      <h1 class="sr-only">古籍修复——从残损到重生，记录纸本文献的修复过程</h1>
+      <button class="scroll-cue" type="button" data-go="1" aria-label="向下滚动，进入修复流程">
+        <span class="scroll-cue__label">Scroll to continue<span>向下进入</span></span>
+        <span class="scroll-cue__ring" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <section class="scene scene--process process" data-scene="1" aria-label="古籍修复流程" aria-hidden="true">
+      <div class="process__inner">
+        <header class="process__header">
+          <div class="brand">
+            <span class="brand__cn">古籍修复</span>
+            <span class="brand__sub">文化软实力<i>|</i>传统纸本文献保护</span>
+          </div>
+          <span class="latin-mark">Ancient Book Conservation</span>
+        </header>
+
+        <div class="cards" aria-label="古籍修复的四个阶段">
+          <button
+            class="process-card"
+            type="button"
+            data-step="0"
+            style="--delay: 0"
+            aria-label="01 状况勘察，点击进入详细页面"
+          >
+            <img class="process-card__art" src="assets/site/card-01.webp" alt="">
+            <span class="process-card__fragment" data-fragment-source>
+              <img src="assets/site/card-01-blob.png" alt="">
+            </span>
+            <span class="process-card__edge" aria-hidden="true"></span>
+            <span class="process-card__open" aria-hidden="true">↗</span>
+            <span class="process-card__hint">点击进入 · 状况勘察</span>
+          </button>
+
+          <button
+            class="process-card"
+            type="button"
+            data-step="1"
+            style="--delay: 90"
+            aria-label="02 清洁除尘，进入互动修复工作台"
+          >
+            <img class="process-card__art" src="assets/site/card-02.webp" alt="">
+            <span class="process-card__edge" aria-hidden="true"></span>
+            <span class="process-card__open" aria-hidden="true">↗</span>
+            <span class="process-card__hint">点击进入 · 清洁除尘</span>
+          </button>
+
+          <button
+            class="process-card"
+            type="button"
+            data-step="2"
+            style="--delay: 180"
+            aria-label="03 纸张修补，进入互动修复工作台"
+          >
+            <img class="process-card__art" src="assets/site/card-03.webp" alt="">
+            <span class="process-card__edge" aria-hidden="true"></span>
+            <span class="process-card__open" aria-hidden="true">↗</span>
+            <span class="process-card__hint">点击进入 · 纸张修补</span>
+          </button>
+
+          <button
+            class="process-card"
+            type="button"
+            data-step="3"
+            style="--delay: 270"
+            aria-label="04 整平装帧，进入互动修复工作台"
+          >
+            <img class="process-card__art" src="assets/site/card-04.webp" alt="">
+            <span class="process-card__edge" aria-hidden="true"></span>
+            <span class="process-card__open" aria-hidden="true">↗</span>
+            <span class="process-card__hint">点击进入 · 整平装帧</span>
+          </button>
+        </div>
+
+        <div class="marquee" aria-label="修复工具">
+          <div class="marquee__track">
+            <img src="assets/site/tools-strip.webp" alt="尺子、刷子、透视屏、海绵等修复工具">
+            <img src="assets/site/tools-strip.webp" alt="" aria-hidden="true">
+            <img src="assets/site/tools-strip.webp" alt="" aria-hidden="true">
+            <img src="assets/site/tools-strip.webp" alt="" aria-hidden="true">
+          </div>
+        </div>
+
+        <footer class="process__footer">
+          <div>
+            <div class="process__footer-cn">古籍修复</div>
+            <div class="process__footer-en">Ancient book conservation</div>
+          </div>
+          <div class="process__instruction">移动至区块查看细节 · <b>点击任一阶段进入互动工作台</b></div>
+        </footer>
+      </div>
+    </section>
+
+    <section class="scene scene--detail detail experience" data-scene="2" aria-label="古籍修复互动工作台" aria-hidden="true">
+      <div class="experience__inner">
+        <header class="experience__header">
+          <button class="experience__back" type="button" data-go="1">
+            <span aria-hidden="true">←</span> 返回修复流程
+          </button>
+          <div class="experience__brand">
+            <strong>古籍修复互动图谱</strong>
+            <small>Interactive conservation atlas</small>
+          </div>
+          <div class="experience__chapter">
+            <b data-module-counter>01</b>
+            <span>module / 04</span>
+          </div>
+        </header>
+
+        <div class="experience__layout">
+          <aside class="experience__intro" data-module-number="01">
+            <p class="exp-kicker">Damage / Analysis / Conservation</p>
+            <h2 class="exp-title" data-module-title>状况勘察</h2>
+            <p class="exp-en" data-module-en>Condition Survey</p>
+            <p class="exp-desc" data-module-desc>
+              从尺度、内部纤维到表面状态建立完整档案，为每一次修复选择可靠依据。
+            </p>
+            <ol class="step-index" data-step-index aria-label="当前模块的修复步骤"></ol>
+            <nav class="module-switch" data-module-switch aria-label="切换修复模块"></nav>
+          </aside>
+
+          <div class="experience__lab">
+            <div class="lab-top">
+              <div class="tool-chip">
+                <img src="assets/site/tool-ruler.png" alt="" data-tool-icon>
+                <span data-tool-name>尺子 / Ruler</span>
+              </div>
+              <div class="lab-top__meta">
+                <i class="lab-top__dot" aria-hidden="true"></i>
+                <span data-lab-status>等待操作</span>
+              </div>
+            </div>
+
+            <div class="workbench" data-workbench></div>
+
+            <div class="lab-controls">
+              <button class="lab-nav" type="button" data-prev-step aria-label="上一步">←</button>
+              <div class="lab-progress">
+                <span class="lab-progress__track" aria-hidden="true">
+                  <i class="lab-progress__bar" data-progress-bar></i>
+                </span>
+                <span class="lab-progress__label" data-progress-label>01 / 04</span>
+              </div>
+              <span class="lab-completion" data-completion-label>等待完成</span>
+              <button class="lab-nav" type="button" data-next-step aria-label="下一步">→</button>
+            </div>
+
+            <span class="experience__flight-target" data-fragment-target aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <footer class="experience__footer">
+          <strong>纸质文献修复 · 互动学习现场</strong>
+          <span>拖动、点击或依次完成操作 · ← → 键切换步骤 · ESC 返回流程</span>
+        </footer>
+      </div>
+    </section>
+
+    <div class="page-toast" id="toast" role="status" aria-live="polite"></div>
+    <p class="sr-only" id="status" aria-live="polite"></p>
+  </main>
+
+  <script type="text/plain" data-legacy-script>
+    (() => {
+      const body = document.body;
+      const site = document.getElementById("site");
+      const scenes = [...document.querySelectorAll(".scene")];
+      const navButtons = [...document.querySelectorAll(".chapter-nav button")];
+      const firstCard = document.querySelector('.process-card[data-step="0"]');
+      const toast = document.getElementById("toast");
+      const status = document.getElementById("status");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let currentScene = 0;
+      let isTransitioning = false;
+      let navUnlockAt = 0;
+      let toastTimer = 0;
+      let touchStartY = null;
+
+      const setCurrentNav = (index) => {
+        navButtons.forEach((button, buttonIndex) => {
+          if (buttonIndex === index) {
+            button.setAttribute("aria-current", "step");
+          } else {
+            button.removeAttribute("aria-current");
+          }
+        });
+      };
+
+      const showToast = (message) => {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add("is-visible");
+        toastTimer = window.setTimeout(() => {
+          toast.classList.remove("is-visible");
+        }, 2200);
+      };
+
+      const finishTransition = () => {
+        isTransitioning = false;
+        navUnlockAt = performance.now() + 420;
+      };
+
+      const activateScene = (nextIndex) => {
+        scenes.forEach((scene, index) => {
+          const isNext = index === nextIndex;
+          scene.classList.toggle("is-active", isNext);
+          scene.classList.remove("is-entering", "is-leaving");
+          scene.setAttribute("aria-hidden", String(!isNext));
+        });
+
+        currentScene = nextIndex;
+        body.dataset.scene = String(nextIndex);
+        setCurrentNav(nextIndex);
+
+        if (nextIndex === 1) {
+          const processScene = scenes[1];
+          requestAnimationFrame(() => processScene.classList.add("is-entering"));
+          window.setTimeout(() => processScene.classList.remove("is-entering"), 2300);
+        }
+      };
+
+      const standardTransition = (nextIndex) => {
+        const outgoing = scenes[currentScene];
+        const incoming = scenes[nextIndex];
+        isTransitioning = true;
+
+        outgoing.classList.remove("is-active");
+        outgoing.classList.add("is-leaving");
+        outgoing.setAttribute("aria-hidden", "true");
+        currentScene = nextIndex;
+        body.dataset.scene = String(nextIndex);
+        setCurrentNav(nextIndex);
+
+        requestAnimationFrame(() => {
+          incoming.classList.add("is-active", "is-entering");
+          incoming.setAttribute("aria-hidden", "false");
+        });
+
+        if (nextIndex === 1) {
+          window.setTimeout(() => {
+            scenes[1].classList.remove("is-entering");
+          }, 2250);
+        }
+
+        window.setTimeout(() => {
+          outgoing.classList.remove("is-leaving");
+          incoming.classList.remove("is-entering");
+          finishTransition();
+        }, reduceMotion ? 40 : 1050);
+      };
+
+      const beginDetailTransition = () => {
+        const source = firstCard.querySelector("[data-fragment-source]");
+        const target = scenes[2].querySelector("[data-fragment-target]");
+        const sourceRect = source.getBoundingClientRect();
+        const flight = document.createElement("div");
+        const flightImage = document.createElement("img");
+
+        isTransitioning = true;
+        firstCard.classList.add("is-selected");
+        scenes[2].classList.remove("tools-enter");
+        flight.className = "flying-fragment";
+        flightImage.src = "assets/site/card-01-blob.png";
+        flightImage.alt = "";
+        flight.append(flightImage);
+        flight.style.left = `${sourceRect.left}px`;
+        flight.style.top = `${sourceRect.top}px`;
+        flight.style.width = `${sourceRect.width}px`;
+        flight.style.height = `${sourceRect.height}px`;
+        document.body.append(flight);
+
+        scenes[1].classList.remove("is-active", "is-entering");
+        scenes[1].classList.add("is-leaving");
+        scenes[1].setAttribute("aria-hidden", "true");
+        currentScene = 2;
+        body.dataset.scene = "2";
+        setCurrentNav(2);
+        status.textContent = "正在进入状况勘察与清洁";
+
+        requestAnimationFrame(() => {
+          scenes[2].classList.add("is-active");
+          scenes[2].setAttribute("aria-hidden", "false");
+
+          requestAnimationFrame(() => {
+            const targetRect = target.getBoundingClientRect();
+            flight.style.left = `${targetRect.left}px`;
+            flight.style.top = `${targetRect.top}px`;
+            flight.style.width = `${targetRect.width}px`;
+            flight.style.height = `${targetRect.height}px`;
+            flight.style.transform = "rotate(326deg) scale(.96)";
+            scenes[2].classList.add("tools-enter");
+          });
+        });
+
+        window.setTimeout(() => {
+          scenes[1].classList.remove("is-leaving");
+          firstCard.classList.remove("is-selected");
+        }, 1100);
+
+        window.setTimeout(() => {
+          flight.remove();
+          finishTransition();
+          status.textContent = "已进入状况勘察与清洁";
+        }, reduceMotion ? 40 : 1320);
+      };
+
+      const goTo = (nextIndex, origin = "control") => {
+        if (
+          nextIndex === currentScene ||
+          nextIndex < 0 ||
+          nextIndex > 2 ||
+          isTransitioning ||
+          performance.now() < navUnlockAt
+        ) {
+          return;
+        }
+
+        if (origin === "card" && currentScene === 1 && nextIndex === 2) {
+          beginDetailTransition();
+          return;
+        }
+
+        standardTransition(nextIndex);
+      };
+
+      document.addEventListener("click", (event) => {
+        const directTrigger = event.target.closest("[data-go]");
+        if (directTrigger) {
+          goTo(Number(directTrigger.dataset.go));
+          return;
+        }
+
+        const card = event.target.closest(".process-card");
+        if (!card || currentScene !== 1) {
+          return;
+        }
+
+        if (card.dataset.step === "0") {
+          goTo(2, "card");
+        } else {
+          showToast("当前演示先展示 01 状况勘察，其余章节可继续扩展");
+        }
+      });
+
+      site.addEventListener(
+        "wheel",
+        (event) => {
+          if (isTransitioning || performance.now() < navUnlockAt) {
+            return;
+          }
+
+          if (currentScene === 0 && event.deltaY > 18) {
+            goTo(1, "wheel");
+          } else if (currentScene === 2 && event.deltaY < -18) {
+            goTo(1, "wheel");
+          } else if (currentScene === 1 && event.deltaY > 18) {
+            showToast("请点击 01 状况勘察，进入修复细节");
+          }
+        },
+        { passive: true }
+      );
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "PageDown") {
+          if (currentScene === 0) {
+            event.preventDefault();
+            goTo(1, "keyboard");
+          }
+        } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+          if (currentScene === 2) {
+            event.preventDefault();
+            goTo(1, "keyboard");
+          }
+        } else if (event.key === "Enter" && document.activeElement === firstCard) {
+          event.preventDefault();
+          goTo(2, "card");
+        } else if (event.key === "Escape" && currentScene > 0) {
+          goTo(currentScene === 2 ? 1 : 0, "keyboard");
+        }
+      });
+
+      site.addEventListener(
+        "touchstart",
+        (event) => {
+          touchStartY = event.changedTouches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      site.addEventListener(
+        "touchend",
+        (event) => {
+          if (touchStartY === null) {
+            return;
+          }
+          const delta = touchStartY - event.changedTouches[0].clientY;
+          touchStartY = null;
+          if (Math.abs(delta) < 58) {
+            return;
+          }
+          if (delta > 0 && currentScene === 0) {
+            goTo(1, "touch");
+          } else if (delta < 0 && currentScene === 2) {
+            goTo(1, "touch");
+          } else if (delta > 0 && currentScene === 1) {
+            showToast("请点击 01 状况勘察，进入修复细节");
+          }
+        },
+        { passive: true }
+      );
+    })();
+  </script>
+  <script src="assets/site/app.js"></script>
+</body>
+</html>
